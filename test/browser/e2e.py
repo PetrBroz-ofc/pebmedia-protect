@@ -40,7 +40,7 @@ def main():
     time.sleep(1)
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch()
+            b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
             ctx = b.new_context(viewport={'width': 400, 'height': 860})
             ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:%d' % PORT)
             pg = ctx.new_page()

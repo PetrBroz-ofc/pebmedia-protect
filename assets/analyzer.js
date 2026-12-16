@@ -108,7 +108,7 @@
     // Žádost o zaplacení nebo poslání peněz. Pouhá zmínka o platbě (např. příchozí platba) sem nepatří.
     { id: 'payment', w: 15, cat: 'payment', title: 'Chce peníze',
       detail: 'U malých doplatků jim jde často o údaje z vaší karty. Každou žádost o peníze si ověřte jinou cestou.',
-      re: /\b(zaplaceni (dopravy|postovneho|cla|poplatku)|ceka na (doplatek|zaplaceni|uhradu)|doplat\w*|(zaplat|uhrad|doplat)\w* (\w+ ){0,2}poplat\w*|poplat\w* (\w+ ){0,3}\d|clo|cla|celni\w*|dobirk\w*|uhrad\w*|zaplat(te|it|i|ime|ite)|neuhrazen\w*|dluzn\w*|posl\w* (mi |nam |prosim |za me )*(penize|castku|platbu|fakturu|zaloh\w*|to na ucet|\d+)|na (muj |tento |tenhle |nasledujici )ucet|na ucet (kamarad|znam|pritel)\w*|cislo uctu|potrebuj\w* (nutne |rychle |hned |prosim )*(\d+|penize|pujcit|zaplatit|poslat)|pujc\w* (mi |na )|(je )?(nutne|potreba|musite) (\w+ )?(zaplatit|uhradit)|kauc\w*|\d{2,10}\/\d{4})\b/ },
+      re: /\b(zaplaceni (dopravy|postovneho|cla|poplatku)|ceka na (doplatek|zaplaceni|uhradu)|doplat\w*|(zaplat|uhrad|doplat)\w* (\w+ ){0,2}poplat\w*|poplat\w* (\w+ ){0,3}\d|clo|cla|celni\w*|dobirk\w*|uhrad\w*|zaplat(te|it|i|ime|ite)?|neuhrazen\w*|dluzn\w*|posl\w* (mi |nam |prosim |za me )*(penize|castku|platbu|fakturu|zaloh\w*|to na ucet|\d+)|na (muj |tento |tenhle |nasledujici )ucet|na ucet (kamarad|znam|pritel)\w*|cislo uctu|potrebuj\w* (nutne |rychle |hned |prosim )*(\d+|penize|pujcit|zaplatit|poslat)|pujc\w* (mi |na )|(je )?(nutne|potreba|musite) (\w+ )?(zaplatit|uhradit)|kauc\w*|\d{2,10}\/\d{4})\b/ },
     { id: 'amount', w: 5, title: 'Uvádí částku',
       detail: 'Nízká částka má vypadat nevinně, aby vám nepřišlo divné ji zaplatit.',
       re: /\b\d{1,3}([ .,]\d{3})*([.,]\d{1,2})?\s?(kc|czk|eur|€|,-)/ },
@@ -352,7 +352,7 @@
 
   var STOP = '\\s<>"\'„“”‚‘’«»';
   var SCHEME_RE = new RegExp('(?:https?:\\/\\/|www\\.)[^' + STOP + ']+', 'gi');
-  var BARE_RE = new RegExp('(^|[\\s(\\[<"\'„“:,;])((?:[a-z0-9\\u00a1-\\uffff](?:[a-z0-9\\u00a1-\\uffff-]{0,61}[a-z0-9\\u00a1-\\uffff])?\\.)+([a-z\\u00a1-\\uffff]{2,24}))((?::\\d{2,5})?(?:\\/[^' + STOP + ']*)?)', 'gi');
+  var BARE_RE = new RegExp('(^|[\\s(\\[<"\'„“:,;])((?:[a-z0-9\\u00a1-\\uffff](?:[a-z0-9\\u00a1-\\uffff-]{0,61}[a-z0-9\\u00a1-\\uffff])?\\.)+([a-z\\u00a1-\\uffff]{2,24}))((?::\\d{2,5})?(?:[/?#][^' + STOP + ']*)?)', 'gi');
 
   function trimTrail(s) {
     return s.replace(/[.,;:!?)\]}"'»”“…\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]+$/, '');
@@ -362,21 +362,27 @@
   function findUrls(text) {
     var found = [];
     var m;
+    // Oddělíme úvodní ukazatele od domény, zachováme pozice UTF-16 pro zvýraznění.
+    var scan = text.replace(/(^|[\s:,(])((?:(?:👉|👇|🔗|➡|⬇|→)\uFE0F?[🏻-🏿]?)+)/gu,
+      function (match) { return ' '.repeat(match.length); });
     SCHEME_RE.lastIndex = 0;
     while ((m = SCHEME_RE.exec(text))) {
+      if (/^www\./i.test(m[0]) && /[a-z0-9.@_-]/i.test(text[m.index - 1] || '')) continue;
       var raw = trimTrail(m[0]);
+      if (/^www\./i.test(raw) && /^[^/?#]*@[^/?#]+$/.test(raw)) continue;
       found.push({ raw: raw, start: m.index, end: m.index + raw.length });
     }
     BARE_RE.lastIndex = 0;
-    while ((m = BARE_RE.exec(text))) {
+    while ((m = BARE_RE.exec(scan))) {
       var start = m.index + m[1].length;
       var inside = found.some(function (f) { return start >= f.start && start < f.end; });
       if (inside) continue;
       var tld = skeleton(m[3]);
-      var hasPath = m[4] && m[4].length > 1;
-      if (COMMON_TLD.indexOf(tld) === -1 && !hasPath) continue;
+      var hasPath = m[4].length > 1 && /^[/:]/.test(m[4]);
+      if (COMMON_TLD.indexOf(tld) === -1 && !hasPath && SHORTENERS.indexOf(m[2].toLowerCase()) === -1) continue;
+      if (text[start + m[2].length] === '@') continue;
       if (text[start - 1] === '@') continue;
-      var r = trimTrail(m[2] + (m[4] || ''));
+      var r = trimTrail(text.slice(start, start + m[2].length + m[4].length));
       found.push({ raw: r, start: start, end: start + r.length });
     }
     var seen = {};
@@ -647,12 +653,18 @@
     var cats = {};
     var score = 0;
 
+    // Výjimka platí jen pro přesnou formulaci rady. Další věty posuzujeme samostatně.
+    var advice = /\b(?:nikdy (?:neposilejte|neprevadejte) (?:penize|uspory|prostredky)|banka (?:po vas )?nikdy nebude chtit (?:prevod|prevest (?:penize|uspory|prostredky))) na bezpecny ucet\b/g;
+    var warnings = [], match;
+    while ((match = advice.exec(norm))) warnings.push([match.index, advice.lastIndex]);
+
     TEXT_RULES.forEach(function (r) {
       var re = new RegExp(r.re.source, 'g');
       var m, spans = [];
       while ((m = re.exec(norm)) && spans.length < 4) {
         if (!m[0]) { re.lastIndex++; continue; }
         var sp = [m.index, m.index + m[0].length];
+        if (r.id === 'bankstaff' && warnings.some(function (w) { return sp[0] >= w[0] && sp[1] <= w[1]; })) continue;
         if (!inSkip(sp)) spans.push(sp);
       }
       if (!spans.length) return;
@@ -668,7 +680,7 @@
     });
 
     // Slova, která míchají latinku s azbukou
-    var wre = /\S+/g, w, mixed = [];
+    var wre = /[a-zA-Z0-9À-ž\u0400-\u04FF]+/g, w, mixed = [];
     while ((w = wre.exec(text))) {
       var wsp = [w.index, w.index + w[0].length];
       if (/[a-z]/i.test(w[0]) && /[\u0400-\u04FF]/.test(w[0]) && !inSkip(wsp)) mixed.push(wsp);
@@ -805,8 +817,8 @@
       }
       if (hit) {
         var off = hit.tb.official ? ' Oficiální web je ' + hit.tb.official + '.' : '';
-        t.findings.push({ sev: 'mid', title: 'Píše jménem ' + hit.tb.gen + ', ale odkaz vede jinam',
-          detail: 'Zpráva se tváří jako ' + hit.tb.label + ', odkaz ale nevede na jejich web (' + unofficial[0].registrable + ').' + off,
+        t.findings.push({ sev: 'mid', title: 'Zmínka o značce a odkaz na jiný web',
+          detail: 'Ve zprávě se objevuje ' + hit.tb.label + ' a odkaz na ' + unofficial[0].registrable + '. Ověřte, komu web patří.' + off,
           rule: 'brandlink', code: 'brandlink', spans: [hit.span] });
         t.score += 20;
         present.brandlink = true;
@@ -856,12 +868,18 @@
   function evaluate(a, answers) {
     answers = answers || {};
     var score = a.textScore;
+    var linkScores = Object.create(null);
     var urlHigh = false, unknownLink = false;
     a.urls.forEach(function (u) {
-      score += u.score;
+      // Více cest se stejnými znaky na jednom hostiteli nepředstavuje další důkaz.
+      var key = u.ascii + ':' + u.findings.map(function (f) { return f.code; }).sort().join(',');
+      score += Math.max(0, u.score - (linkScores[key] || 0));
+      linkScores[key] = Math.max(linkScores[key] || 0, u.score);
       if (u.findings.some(function (f) { return f.sev === 'high'; })) urlHigh = true;
       if (!u.official) unknownLink = true;
     });
+    // Oficiální adresa sníží skóre nejvýše jednou a jen bez cizích odkazů.
+    if (!unknownLink && a.urls.some(function (u) { return u.score < 0; })) score -= 10;
     if (unknownLink && (a.present.payment || a.present.credentials)) score += 15;
     var ids = a.present;
 
@@ -924,6 +942,7 @@
   // jen přebíráme výsledek, který zapsal server příjemce.
   function parseHeaders(raw) {
     var t = String(raw || '').replace(/\r?\n[ \t]+/g, ' ');
+    t = t.split(/\r?\n\r?\n/, 1)[0];
     var get = function (name) { var m = t.match(new RegExp('^' + name + ':\\s*(.+)$', 'im')); return m ? m[1].trim() : ''; };
     var auth = t.match(/^(ARC-)?Authentication-Results:\s*(.+)$/im);
     var authLine = auth ? auth[2] : '';
@@ -988,12 +1007,12 @@
       if (head.hasAuth) {
         var fails = ['spf', 'dkim', 'dmarc'].filter(function (k) { return ['fail', 'softfail', 'permerror'].indexOf(head[k]) !== -1; });
         var listed = ['spf', 'dkim', 'dmarc'].filter(function (k) { return head[k]; }).map(function (k) { return k.toUpperCase() + ' ' + head[k]; }).join(', ');
-        if (fails.length) {
+        if (fails.length && head.dmarc !== 'pass') {
           add('auth-fail', head.dmarc === 'fail' ? 'high' : 'mid', head.dmarc === 'fail' ? 40 : 15, 'Hlavičky uvádějí neúspěšné ověření odesílatele',
-            'Server, který zprávu přijal, zapsal: ' + listed + '. Zpráva tedy nejspíš nepřišla z adresy, za kterou se vydává. Toto ověření jsme sami neprováděli, jen čteme výsledek z hlaviček.');
+            'Server, který zprávu přijal, zapsal: ' + listed + '. Příčinou může být i přeposlání zprávy nebo chybné nastavení pošty. Toto ověření jsme sami neprováděli, jen čteme výsledek z hlaviček.');
         } else if (listed) {
           add('auth-info', 'info', 0, 'Hlavičky uvádějí: ' + listed,
-            'Tohle zapsal server příjemce, my jsme ověření sami neprováděli. Úspěšné ověření říká jen, že zpráva opravdu přišla z dané domény. Neříká nic o tom, jestli je obsah poctivý.');
+            'Tohle zapsal server příjemce, my jsme ověření sami neprováděli. Vložené hlavičky mohou být pozměněné a ani úspěšné ověření nezaručuje bezpečnost obsahu.');
         }
       }
     }

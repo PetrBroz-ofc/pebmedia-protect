@@ -56,6 +56,7 @@
   var ignoreNextPop = false;
   function applyState(st) {
     if (dlg.open) { closePolice(true); return; }
+    if (st.view !== 'check' || st.result) cancelImage();
     setView(st.view);
     if (st.view === 'check') {
       if (st.result && state.analysis) {
@@ -94,8 +95,15 @@
   });
 
   /* ---------- Kontrola ---------- */
+  function tooLong(text) {
+    var err = $('size-error');
+    err.hidden = text.length <= 30000;
+    if (!err.hidden) err.focus();
+    return !err.hidden;
+  }
   function runCheck(source) {
     var text = $('msg').value;
+    if (tooLong(text)) return;
     if (!text.trim()) { $('msg').focus(); return; }
     state.source = source === 'ocr' ? 'ocr' : 'text';
     if (state.source !== 'ocr') state.ocr = null;
@@ -119,6 +127,8 @@
   }
   // Nová kontrola: vyčistí pole, výsledek i předchozí stav OCR, aby se nemíchaly dvě zprávy.
   function resetCheck(keepText) {
+    cancelImage();
+    $('size-error').hidden = true;
     $('ask').hidden = false;
     $('result').hidden = true;
     if (!keepText) $('result').innerHTML = '';
@@ -150,13 +160,15 @@
   /* ---------- Režimy kontroly: zpráva, odkaz, e-mail, telefonát ---------- */
   var MODES = ['msg', 'url', 'mail', 'call'];
   var MODE_TEXT = {
-    msg: 'Vložte sem zprávu, která vám přišla. Projdeme ji s vámi a ukážeme, co na ní nesedí.',
-    url: 'Vložte odkaz, kterému nevěříte. Ukážeme, kam doopravdy vede, a nic přitom neotevřeme.',
+    msg: 'Vložte text nebo snímek zprávy. Ukážeme vám varovné znaky a poradíme, jak postupovat.',
+    url: 'Vložte odkaz, kterému nevěříte. Prověříme zápis adresy bez otevření stránky.',
     mail: 'Opište odesílatele a vložte text e-mailu. Ukážeme, co na něm nesedí.',
     call: 'Volal vám někdo divný? Odpovězte na pár otázek a poradíme, co dělat.'
   };
   var MODE_FIRST = { msg: 'msg', url: 'url-in', mail: 'm-name' };
   function setMode(m, focusTab) {
+    $('size-error').hidden = true;
+    if (state.mode !== m) cancelImage();
     state.mode = m;
     MODES.forEach(function (x) {
       var tab = $('tab-' + x);
@@ -182,6 +194,7 @@
 
   function runUrl() {
     var raw = $('url-in').value.trim();
+    if (tooLong(raw)) return;
     var a = raw ? A.analyze(raw) : null;
     if (!a || !a.urls.length) { $('url-err').hidden = false; $('url-in').focus(); return; }
     $('url-err').hidden = true;
@@ -195,6 +208,7 @@
 
   function runMail() {
     var input = { fromName: val('m-name'), fromAddr: val('m-addr'), subject: val('m-subj'), body: val('m-body'), headers: $('m-head').value };
+    if (tooLong(Object.values(input).join(''))) return;
     if (!input.fromAddr && !input.body && !input.headers.trim()) { $('mail-err').hidden = false; $('m-addr').focus(); return; }
     $('mail-err').hidden = true;
     showAnalysis(A.analyzeEmail(input), 'mail');
@@ -202,14 +216,14 @@
   $('mail-form').addEventListener('submit', function (e) { e.preventDefault(); runMail(); });
 
   var VERDICT = {
-    high: { pill: 'Vysoké riziko', title: 'Tohle vypadá jako podvod', say: 'Na odkaz neklikejte, nic neplaťte a nikde nevyplňujte své údaje. Zprávu klidně smažte.' },
+    high: { pill: 'Vysoké riziko', title: 'Tohle vypadá jako podvod', say: 'Na odkaz neklikejte, nic neplaťte a nikde nevyplňujte své údaje. Zprávu si uchovejte jako důkaz.' },
     mid: { pill: 'Zvýšené riziko', title: 'Něco tady nesedí', say: 'Než cokoli uděláte, ověřte si to jinak než přes tuhle zprávu. Třeba v aplikaci firmy nebo telefonem.' },
-    low: { pill: 'Nízké riziko', title: 'Nic podezřelého jsme nenašli', say: 'Kdyby ale po vás chtěla peníze, heslo nebo kód z SMS, zbystřete.' }
+    low: { pill: 'Nízké riziko', title: 'Málo varovných znaků', say: 'Pravost zprávy nelze potvrdit. Žádosti o peníze nebo osobní údaje si ověřte jinou cestou.' }
   };
 
   var NEXT = {
     high: [
-      'Zprávu smažte a odesílatele zablokujte.',
+      'Uložte si snímek zprávy a odesílatele zablokujte.',
       'Volá vám k tomu někdo? Zavěste. Banka ani policie po vás nikdy nebudou chtít, abyste někam převáděli peníze.',
       'Chcete si něco ověřit? Otevřete aplikaci nebo web firmy sami, ne přes odkaz.'
     ],
@@ -598,25 +612,34 @@
     n.hidden = false;
   }
 
-  var busy = false;
+  var busy = false, imageVersion = 0;
   var crop = { img: null, rect: { x: 0, y: 0, w: 1, h: 1 } };
-
-  // 1) Nahraný obrázek nejdřív ukážeme s rámečkem, aby šlo vybrat jen podezřelou zprávu.
+  function cancelImage() {
+    imageVersion++;
+    if (!$('crop').hidden) closeCrop();
+    $('ocr').hidden = true;
+    $('ocr-img').removeAttribute('src');
+  }
+  $('msg').addEventListener('input', cancelImage);
   function runOcr(file) {
     if (!file) return;
-    if (!/^image\//.test(file.type)) {
-      resetCheck();
-      go('check', { replace: true });
-      ocrNote('Tenhle soubor neumíme přečíst. Nahrajte snímek obrazovky jako obrázek (PNG nebo JPG), nebo text zprávy zkopírujte a vložte do pole.', 'error');
+    $('ocr-note').hidden = true;
+    if (busy) { ocrNote('Počkejte prosím na dokončení čtení obrázku.', 'error'); return; }
+    if (!/^image\/(png|jpeg|webp|gif|bmp)$/i.test(file.type) || file.size > 12 * 1024 * 1024) {
+      ocrNote('Tento soubor neumíme přečíst. Vyberte obrázek PNG, JPG, WebP, GIF nebo BMP do 12 MB.', 'error');
       return;
     }
-    if (busy) return;
-    resetCheck();
-    go('check', { replace: true });
-    setMode('msg');
+    cancelImage();
+    var version = imageVersion;
     var url = URL.createObjectURL(file);
     var img = new Image();
     img.onload = function () {
+      if (version !== imageVersion) { URL.revokeObjectURL(url); return; }
+      if (img.naturalWidth * img.naturalHeight > 24000000 || Math.max(img.naturalWidth, img.naturalHeight) > 16000) {
+        URL.revokeObjectURL(url);
+        ocrNote('Obrázek je příliš velký. Ořízněte snímek na samotnou zprávu.', 'error');
+        return;
+      }
       crop.img = img;
       crop.rect = { x: 0, y: 0, w: 1, h: 1 };
       $('crop-img').src = url;
@@ -629,6 +652,7 @@
     };
     img.onerror = function () {
       URL.revokeObjectURL(url);
+      if (version !== imageVersion) return;
       ocrNote('Obrázek se nepodařilo otevřít. Zkuste jiný snímek obrazovky, nebo text zprávy opište do pole.', 'error');
     };
     img.src = url;
@@ -639,6 +663,7 @@
     $('msg').hidden = false;
     $('drop').classList.remove('is-cropping');
     if ($('crop-img').src && $('crop-img').src.indexOf('blob:') === 0) URL.revokeObjectURL($('crop-img').src);
+    crop.img = null;
     $('crop-img').removeAttribute('src');
   }
 
@@ -718,6 +743,7 @@
   // 2) Čtení výběru. Když je výsledek nejistý, zkusíme ještě jednou se zvětšením a vezmeme lepší.
   function readCrop() {
     if (busy || !crop.img) return;
+    var version = imageVersion;
     busy = true;
     var src = cropCanvas();
     var thumb = thumbOf(src);
@@ -767,6 +793,7 @@
         }, function () { return first; });
       })
       .then(function (best) {
+        if (version !== imageVersion) return;
         $('ocr').hidden = true;
         if (!best.q.readable) {
           // Nečitelný výsledek nevyhodnocujeme, aby nevzniklo falešné „nízké riziko“.
@@ -781,6 +808,7 @@
         runCheck('ocr');
       })
       .catch(function () {
+        if (version !== imageVersion) return;
         $('ocr').hidden = true;
         if (stage === 'download') {
           ocrNote(navigator.onLine === false
@@ -816,7 +844,7 @@
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) runOcr(f);
   });
-  document.addEventListener('paste', function (e) {
+  drop.addEventListener('paste', function (e) {
     var items = (e.clipboardData && e.clipboardData.items) || [];
     for (var i = 0; i < items.length; i++) {
       if (items[i].type && items[i].type.indexOf('image/') === 0) {

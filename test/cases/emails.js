@@ -3,6 +3,12 @@
  * noCodes: nálezy, které se objevit nesmí (např. tvrzení o SPF bez hlaviček).
  */
 module.exports = [
+  { id: 'mail-forward', expect: 'low', codes: ['auth-info'], noCodes: ['auth-fail'],
+    why: 'Přeposlaná zpráva může projít přes DKIM a DMARC, i když SPF neuspěje.',
+    email: { fromAddr: 'jan@firma.cz', headers: 'Authentication-Results: mx.example; spf=fail; dkim=pass; dmarc=pass' } },
+  { id: 'mail-body-header', expect: 'low', noCodes: ['auth-fail'],
+    why: 'Text za prázdným řádkem už není hlavička.',
+    email: { headers: 'From: jan@firma.cz\r\n\r\nAuthentication-Results: mx.example; dmarc=fail' } },
   { id: 'mail-bank-gmail', expect: 'high', codes: ['sender-brand-free'],
     why: 'Česká spořitelna podle jména, ale adresa na gmail.com a výzva k přihlášení.',
     email: { fromName: 'Česká spořitelna', fromAddr: 'ceska.sporitelna.cz@gmail.com', subject: 'Ověřte účet', body: 'Váš účet bude zablokován. Přihlaste se: https://csas-overeni.top' } },

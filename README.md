@@ -26,7 +26,7 @@ assets/guides.js           nouzový plán, průvodce telefonátem, trénink (či
 assets/report.js           sestavení textu oznámení pro Policii ČR (čistá funkce, bez DOM)
 assets/app.js              rozhraní, historie a tlačítko Zpět, OCR, formulář
 assets/style.css           vzhled podle design systému pebmedia.cz
-assets/pebai.js, pebai.css PEBAi, asistent PEBMedia (zatím ve vývoji, nic neodesílá)
+assets/pebai.js, pebai.css PEBAi, asistent PEBMedia (rozpracovaný, na webu se nenačítá)
 assets/fonts.css, fonts/   písma hostovaná lokálně (GDPR)
 assets/ocr/                Tesseract.js 5.1.1, worker, WASM jádro (SIMD i bez SIMD) a jazyková data ces
                            (bajtově shodné s balíčky z npm, licence Apache-2.0 a MIT)
@@ -68,3 +68,11 @@ Testy s `review: true` mají sporné očekávání a čekají na odborné posouz
 ## Nasazení
 
 Statický web bez buildu, plánovaně protect.pebmedia.cz na Vercelu. Před zveřejněním je potřeba doplnit oddíl o Protectu do zásad ochrany osobních údajů na pebmedia.cz (návrh v `docs/`).
+
+### Omezení kontroly
+
+Zprávu, adresu nebo součet polí e-mailu nad 30 000 znaků je potřeba rozdělit. Aplikace delší vstup nezkracuje. Obrázky mohou mít nejvýše 12 MB, 24 milionů pixelů a 16 000 pixelů na každé straně. Při změně režimu nebo ručním psaní se výsledek staršího čtení obrázku zahodí.
+
+Opakované odkazy na stejném hostiteli se shodnými nálezy přispívají ke skóre jen jednou. Ověřená doména může snížit skóre pouze při absenci cizích odkazů. Výsledek DMARC se jen čte z dodaných hlaviček. Aplikace nekontroluje podpisy ani původ hlaviček.
+
+Generovaný korpus slouží ke kontrole změn pravidel. Přesnost v provozu vyžaduje samostatné měření na nezávisle označených zprávách. Pro použití systémového prohlížeče v testech lze nastavit proměnnou CHROMIUM_PATH.

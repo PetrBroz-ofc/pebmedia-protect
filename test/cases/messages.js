@@ -9,6 +9,14 @@
  * Zdroj: auditní korpus z 13. 10. 2026 (53 zpráv) + doplňky k nálezům auditu.
  */
 module.exports = [
+  { id: 'advice-transfer', input: 'Nikdy neposílejte peníze na bezpečný účet.', expect: 'low', why: 'Varování před převodem.' },
+  { id: 'advice-bank', input: 'Banka po vás nikdy nebude chtít převést peníze na bezpečný účet.', expect: 'low', why: 'Preventivní rada banky.' },
+  { id: 'advice-request', input: 'Nikdy neposílejte peníze na bezpečný účet. Převeďte peníze na náš účet.', expect: 'high', why: 'Druhá věta obsahuje pokyn k převodu.' },
+  { id: 'bilingual', input: 'Praha/Прага', expect: 'low', why: 'Dvě jazykové varianty názvu.' },
+  { id: 'short-repeat', input: 'bit.ly/a bit.ly/b bit.ly/c bit.ly/d', expect: 'notHigh', why: 'Stejný zkracovač sám o sobě nedokazuje podvod.' },
+  { id: 'family-imperative', input: 'Mám nové číslo, zaplať za mě fakturu.', expect: 'high', why: 'Nové číslo a pokyn k platbě.' },
+  { id: 'invoice-paid', input: 'Díky, zaplatil jsem fakturu.', expect: 'low', why: 'Pouhé potvrzení.' },
+  { id: 'emoji-payment', input: 'Vaše zásilka čeká. Doplaťte 39 Kč: 👉bit.ly/a', expect: 'high', codes: ['shortener'], why: 'Platba za zásilku přes zkrácený odkaz.' },
   // ---------- PODVODY: zásilky ----------
   { id: 'pkg-cyr', expect: 'high', codes: ['homoglyph', 'brand-fake'],
     why: 'Falešná pošta, v doméně jsou písmena z azbuky.',

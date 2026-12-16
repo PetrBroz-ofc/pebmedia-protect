@@ -40,6 +40,25 @@ function record(group, c, ok, detail) {
 }
 function levelFromScore(score) { return score >= 55 ? 'high' : (score >= 25 ? 'mid' : 'low'); }
 
+for (const [input, expected] of [
+  ['👉bit.ly/test', 'bit.ly/test'],
+  ['Odkaz: ➡️bit.ly?x=3', 'bit.ly?x=3'],
+  ['👇🏽RB.GY', 'RB.GY'],
+  ['csob.cz@example.org', null],
+  ['www.test@example.org', null],
+  ['info@www.test.cz', null],
+  ['csob-www.example.com', 'csob-www.example.com'],
+  ['https://csob.cz@example.org/test', 'https://csob.cz@example.org/test']
+]) {
+  const found = A.findUrls(input);
+  const ok = expected === null ? found.length === 0 :
+    found.length === 1 && found[0].raw === expected &&
+    input.slice(found[0].start, found[0].end) === expected;
+  record('Odkazy', { id: input }, ok, JSON.stringify(found));
+}
+record('Odkazy', { id: 'emoji-shortener' }, codesOf(A.analyze('👉bit.ly/test')).has('shortener'),
+  'Chybí upozornění na zkrácený odkaz.');
+
 /* ---------- 1. Zprávy ---------- */
 const byId = {};
 messages.forEach(c => { byId[c.id] = c; });

@@ -860,3 +860,44 @@ body.is-leaving > *:not(.leave-curtain) {
 .feedback .check { font-size: 14px; }
 @media (max-width: 520px) { .share-btns, .share-btns .btn, .feedback .btn { width: 100%; } }
 .feedback a.btn { text-decoration: none; color: var(--ink); }
+
+/* Kontrola: úvod a pracovní plocha */
+.site-header { background: var(--surface); }
+.main-nav { border: 0; background: transparent; padding: 0; }
+.main-nav a, .logo-tag { border-radius: 5px; }
+.hero h1 { font-size: clamp(36px, 5vw, 56px); }
+.check-intro h1 { margin: 0; font-size: clamp(40px, 5.3vw, 64px); letter-spacing: -.05em; }
+.check-intro h1 span { color: var(--accent); }
+.local-note { display: flex; align-items: center; gap: 8px; margin-top: 20px; font-size: 14px; color: var(--accent-ink); }
+.check-tools { min-width: 0; margin-top: 30px; }
+.modes { margin: 0; padding: 0; border: 0; background: none; border-bottom: 1px solid #bec9c6; border-radius: 0; }
+.mode { border-bottom: 3px solid transparent; border-radius: 0; }
+.mode[aria-selected="true"] { color: var(--accent-ink); background: transparent; border-color: var(--accent); }
+.mode:hover { background: var(--accent-tint); }
+.corner { display: none; }
+.composer { border-color: #b6c4c0; box-shadow: 0 3px 8px #18342a08; }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px #0b6e631a; }
+#msg { min-height: 198px; }
+#ask .btn-primary { background: var(--accent); }
+#ask .btn-primary:hover { background: var(--accent-ink); }
+.try { border: 0; margin-top: 24px; padding: 0; }
+.try .mono-label { font: 600 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.try-row { gap: 0 20px; margin-top: 4px; }
+.try .chip { font-size: 14px; background: transparent; border: 0; padding: 4px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.try .chip:hover { color: var(--ink); }
+@media (min-width: 1000px) {
+  main.container:has(#ask:not([hidden])):has(#view-check:not([hidden])) { max-width: 1184px; }
+  #ask { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3.3fr); gap: 6%; padding-block: clamp(64px, 10vh, 116px); }
+  .check-tools { margin-top: 0; }
+  .check-intro .hero-text { max-width: 31ch; margin-top: 24px; }
+  .local-note { margin-top: 32px; }
+  #msg { min-height: 240px; }
+}
+@media (max-width: 520px) {
+  #ask { padding-top: 26px; }
+  .check-intro .hero-text { margin-top: 10px; }
+  .local-note { margin-top: 12px; font-size: 13px; }
+  .check-tools { margin-top: 18px; }
+  #msg { min-height: 144px; padding: 14px; }
+  .mode { font-size: clamp(12px, 3.9vw, 15px); }
+}
