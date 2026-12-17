@@ -215,6 +215,7 @@
   }
   $('mail-form').addEventListener('submit', function (e) { e.preventDefault(); runMail(); });
 
+  var CAUTION = '<p class="check-caution"><strong>Kontrola není 100% spolehlivá.</strong> Může se mýlit. Než pošlete peníze nebo sdělíte údaje, ověřte si žádost v oficiální aplikaci nebo zavolejte na číslo, které sami znáte.</p>';
   var VERDICT = {
     high: { pill: 'Vysoké riziko', title: 'Tohle vypadá jako podvod', say: 'Na odkaz neklikejte, nic neplaťte a nikde nevyplňujte své údaje. Zprávu si uchovejte jako důkaz.' },
     mid: { pill: 'Zvýšené riziko', title: 'Něco tady nesedí', say: 'Než cokoli uděláte, ověřte si to jinak než přes tuhle zprávu. Třeba v aplikaci firmy nebo telefonem.' },
@@ -413,7 +414,7 @@
 
     h += '<div class="verdict' + (changed ? ' is-updated' : '') + '" id="verdict"><div class="verdict-top"><span class="mono-label">' +
       (answeredAny ? 'Přehodnoceno podle vašich odpovědí' : 'Výsledek kontroly') + '</span><span class="risk ' + ev.level + '">' + v.pill + '</span></div>' +
-      '<h1 id="verdict-title" tabindex="-1">' + esc(v.title) + '</h1><p>' + esc(v.say) + '</p>' +
+      '<h1 id="verdict-title" tabindex="-1">' + esc(v.title) + '</h1><p>' + esc(v.say) + '</p>' + CAUTION +
       '<div class="meter ' + ev.level + '" aria-hidden="true"><i></i><i></i><i></i></div>' +
       '<div class="meter-legend" aria-hidden="true"><span>Nízké</span><span>Zvýšené</span><span>Vysoké</span></div></div>';
 
@@ -519,7 +520,6 @@
     h += '<div class="share"><div><p class="mono-label">Sdílet</p><p class="share-q">Poslat výsledek blízkým</p>' +
       '<p class="share-sub">Pošleme jen hodnocení a hlavní důvody, ne samotnou zprávu.</p></div>' +
       '<div class="share-btns"><button type="button" class="btn btn-secondary" data-act="share">Poslat výsledek</button><span class="share-msg" id="share-msg" role="status"></span></div></div>';
-    h += '<p class="disclaimer">Hodnocení je orientační odhad podle známých triků podvodníků. Nový nebo neobvyklý podvod nemusí poznat a bezpečnost zprávy nezaručuje.</p>';
     h += '<div class="feedback"><span class="beta-tag">Zkušební provoz</span><p><b>Vyhodnotil Protect zprávu špatně?</b> Napište nám. Každá taková zpráva pomůže, aby příště poznal víc.</p>' +
       '<label class="check"><input type="checkbox" id="fb-incl"><span>Přiložit do e-mailu i text kontrolované zprávy</span></label>' +
       '<a class="btn btn-secondary" id="fb-mail" href="mailto:' + FEEDBACK + '">Napsat, co nesedí</a>' +
@@ -925,7 +925,7 @@
       var r = G.assessCall(state.call);
       var v = CALL_VERDICT[r.level];
       h += '<div class="call-result" id="call-result" tabindex="-1"><div class="verdict-top"><span class="mono-label">Výsledek</span><span class="risk ' + r.level + '">' + v.pill + '</span></div>' +
-        '<h3 class="call-title">' + esc(v.title) + '</h3><p>' + esc(v.say) + '</p>';
+        '<h3 class="call-title">' + esc(v.title) + '</h3><p>' + esc(v.say) + '</p>' + CAUTION;
       if (r.signs.length) {
         h += '<ol class="reasons">' + r.signs.map(function (sg, i) {
           return '<li class="reason high"><span class="num">0' + (i + 1) + '</span><div><h3>' + esc(sg.title) + '</h3><p>' + esc(sg.detail) + '</p></div></li>';
