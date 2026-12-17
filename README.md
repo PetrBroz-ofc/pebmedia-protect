@@ -1,7 +1,7 @@
 # PEBMedia Protect
 
 Bezplatná webová aplikace, která pomáhá rozpoznat podvodné SMS, e-maily a odkazy a poradí, co dělat, když už se něco stalo.
-Text zprávy ani obrázek se neodesílají: analýza i čtení obrázků (OCR) běží v prohlížeči a všechny soubory se načítají z vlastní domény.
+Text zprávy zpracovává pouze prohlížeč. Čtení fotografií a snímků obrazovky je dočasně vypnuté.
 
 Výsledek je orientační odhad podle pravidel, ne záruka bezpečnosti.
 
@@ -9,7 +9,7 @@ Návštěvy se počítají anonymně přes Vercel Web Analytics (`assets/stats.j
 
 Co umí:
 
-* **Kontrola zprávy** (text nebo screenshot přes OCR), **odkazu** (rozbor skutečné domény, subdomény, cesty, punycode, zkracovačů a HTTPS, odkaz se nikdy neotevírá) a **e-mailu** (jméno proti adrese, bezplatné schránky, Reply-To, výsledek SPF/DKIM/DMARC jen pokud je ve vložených hlavičkách).
+* **Kontrola zprávy** (text), **odkazu** (rozbor skutečné domény, subdomény, cesty, punycode, zkracovačů a HTTPS, odkaz se nikdy neotevírá) a **e-mailu** (jméno proti adrese, bezplatné schránky, Reply-To, výsledek SPF/DKIM/DMARC jen pokud je ve vložených hlavičkách).
 * **Průvodce telefonátem**: otázky na bezpečný účet, instalaci aplikace, kódy a údaje, výsledek s postupem.
 * **Nouzový plán** po podvodu: kroky seřazené na „hned“, „během hodiny“ a „v dalších dnech“, bez opakování, se seznamem podkladů pro policii.
 * **Příprava oznámení** pro Policii ČR včetně průběhu události. Nic se neodesílá.
@@ -24,7 +24,7 @@ pravni-informace.html      provozovatel, podmínky používání, ochrana osobn�
 assets/licence/            texty licencí písem a Tesseractu
 assets/guides.js           nouzový plán, průvodce telefonátem, trénink (čisté funkce a data, bez DOM)
 assets/report.js           sestavení textu oznámení pro Policii ČR (čistá funkce, bez DOM)
-assets/app.js              rozhraní, historie a tlačítko Zpět, OCR, formulář
+assets/app.js              rozhraní, historie a tlačítko Zpět, formulář
 assets/style.css           vzhled podle design systému pebmedia.cz
 assets/pebai.js, pebai.css PEBAi, asistent PEBMedia (rozpracovaný, na webu se nenačítá)
 assets/fonts.css, fonts/   písma hostovaná lokálně (GDPR)
@@ -34,12 +34,12 @@ vercel.json                CSP, HSTS a další bezpečnostní hlavičky
 docs/                      návrh oddílu do zásad ochrany osobních údajů
 test/run.js                regresní testy v Node (bez sítě a bez API)
 test/cases/                korpus zpráv, odkazů, odpovědí a OCR s očekáváním a důvodem
-test/browser/              testy v prohlížeči (Playwright): síť, CSP, OCR na 10 obrázcích, formulář, XSS, mobil
+test/browser/              testy v prohlížeči (Playwright): síť, CSP, absence nahrávání obrázků, formulář, XSS, mobil
 ```
 
 ## Testy
 
-Čtení obrázků: aplikace používá češtinu (bez angličtiny) a režim stránky 6. Na realistických snímcích z telefonu (`test/ocr-bench`) to snížilo chybovost znaků zhruba z 10 % na 1 %. Snímky se dají znovu vyrobit a změřit:
+Dřívější čtečka obrázků používala češtinu (bez angličtiny) a režim stránky 6. Na realistických snímcích z telefonu (`test/ocr-bench`) to snížilo chybovost znaků zhruba z 10 % na 1 %. Snímky se dají znovu vyrobit a změřit:
 
 ```
 python3 test/ocr-bench/make_screens.py       # 43 snímků SMS (iOS, Android, tmavý režim, JPEG, celé obrazovky)
@@ -71,7 +71,7 @@ Statický web bez buildu, plánovaně protect.pebmedia.cz na Vercelu. Před zve�
 
 ### Omezení kontroly
 
-Zprávu, adresu nebo součet polí e-mailu nad 30 000 znaků je potřeba rozdělit. Aplikace delší vstup nezkracuje. Obrázky mohou mít nejvýše 12 MB, 24 milionů pixelů a 16 000 pixelů na každé straně. Při změně režimu nebo ručním psaní se výsledek staršího čtení obrázku zahodí.
+Zprávu, adresu nebo součet polí e-mailu nad 30 000 znaků je potřeba rozdělit. Aplikace delší vstup nezkracuje.
 
 Opakované odkazy na stejném hostiteli se shodnými nálezy přispívají ke skóre jen jednou. Ověřená doména může snížit skóre pouze při absenci cizích odkazů. Výsledek DMARC se jen čte z dodaných hlaviček. Aplikace nekontroluje podpisy ani původ hlaviček.
 

@@ -904,3 +904,4 @@ body.is-leaving > *:not(.leave-curtain) {
 .check-caution { padding-left: 14px; border-left: 3px solid var(--accent); font-size: 15px; line-height: 1.5; }
 .check-intro .check-caution { margin-top: 18px; max-width: 42ch; }
 .verdict .check-caution { margin-top: 18px; border-color: var(--accent-bright); color: white; font-size: 15px; }
+#go { margin-left: auto; }

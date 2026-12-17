@@ -3,7 +3,7 @@
 
 Spuštění:  python3 test/browser/make_fixtures.py   (jednou)
            python3 test/browser/e2e.py
-Ověřuje: síťové požadavky a únik obsahu, CSP při OCR, OCR na 10 obrázcích, nepodporovaný soubor,
+Ověřuje: síťové požadavky a únik obsahu, absenci nahrávání obrázků,
 tlačítko Zpět, fokus, reset vstupu, formulář pro policii, XSS a šířky 320 a 360 px.
 """
 import os, subprocess, sys, time
@@ -69,53 +69,9 @@ def main():
             pg.click('[data-act="again"]')
             check('nová kontrola vyčistí pole se zprávou', pg.is_visible('#msg') and pg.input_value('#msg') == '')
 
-            # --- OCR na obrázcích ---
-            expect = {
-                'light.png': ('verdict', 'notlow'), 'dark.png': ('verdict', 'notlow'), 'small.png': ('verdict', 'notlow'),
-                'english.png': ('verdict', 'notlow'), 'long.png': ('verdict', 'notlow'), 'wrapped.png': ('verdict', 'notlow'),
-                'lowq.jpg': ('any', 'notlow'), 'noise.png': ('error', None), 'blank.png': ('error', None), 'broken.png': ('error', None),
-            }
-            for img, (kind, lvl) in expect.items():
-                if pg.is_visible('[data-act="again"]'):
-                    pg.click('[data-act="again"]')
-                if pg.is_visible('#crop'):
-                    pg.click('#crop-cancel')
-                pg.fill('#msg', 'STARY TEXT ' + SECRET)
-                pg.set_input_files('#file', os.path.join(FIX, img))
-                res = wait_result(pg)
-                detail = res
-                ok = res != 'timeout' and (kind == 'any' or res == kind)
-                if res == 'verdict':
-                    pill = pg.inner_text('#verdict .risk')
-                    spec = pg.inner_text('.specimen')
-                    banner = pg.is_visible('.ocr-banner')
-                    detail = pill + ' | banner=' + str(banner) + ' | ' + spec.replace('\n', ' ')[:90]
-                    ok = ok and banner and 'STARY TEXT' not in spec and (lvl != 'notlow' or 'Nízké' not in pill)
-                    if img == 'wrapped.png':
-                        doms = [e.inner_text() for e in pg.query_selector_all('.domain')]
-                        ok = ok and any('zasilkovna-platba.top' in d.replace('\n', '') for d in doms)
-                        detail += ' | domény=' + str(doms)
-                check('OCR ' + img, ok, detail)
-            # nepodporovaný soubor
-            if pg.is_visible('[data-act="again"]'):
-                pg.click('[data-act="again"]')
-            # --- výřez fotky, druhé čtení, sdílení a zpětná vazba ---
-            if pg.is_visible('[data-act="again"]'):
-                pg.click('[data-act="again"]')
-            pg.set_input_files('#file', os.path.join(FIX, 'light.png'))
-            pg.wait_for_selector('#crop:not([hidden])')
-            check('po nahrání fotky se ukáže výběr výřezu', pg.is_visible('#crop-box') and not pg.is_visible('#msg'))
-            box = pg.query_selector('#crop-stage').bounding_box()
-            # rámeček jen přes spodní část s bublinou (bez čísla odesílatele nahoře)
-            pg.mouse.move(box['x'] + 4, box['y'] + box['height'] * 0.22); pg.mouse.down()
-            pg.mouse.move(box['x'] + box['width'] - 4, box['y'] + box['height'] - 4, steps=6); pg.mouse.up()
-            r = pg.evaluate("[parseFloat(document.getElementById('crop-box').style.top), parseFloat(document.getElementById('crop-box').style.height)]")
-            check('rámeček jde nakreslit tažením', r[0] > 15 and r[1] < 85, r)
-            pg.click('#crop-go')
-            res = wait_result(pg)
-            spec = pg.inner_text('.specimen') if res == 'verdict' else ''
-            check('výřez se přečte a vyhodnotí', res == 'verdict' and 'ceskaposta' in spec.replace(' ', '') and '731 555' not in spec, spec[:120])
-            check('u výsledku z fotky je vidět i přečtený výřez', pg.is_visible('.ocr-thumb'))
+            check('Bez nahrávání obrázků', not pg.query_selector('#pick, #crop, input[type=file]'))
+            pg.fill('#msg', 'Česká pošta: zásilka nebyla doručena https://ceskaposta-doruceni.top/x')
+            pg.click('#go'); pg.wait_for_selector('#verdict')
             href = pg.get_attribute('#fb-mail', 'href')
             check('zpětná vazba bez souhlasu neobsahuje text zprávy', href.startswith('mailto:info.pebmedia@gmail.com') and 'doru%C4%8Dena' not in href, href[:120])
             pg.check('#fb-incl')
@@ -125,9 +81,6 @@ def main():
             check('sdílení zkopíruje verdikt bez textu zprávy', 'protect.pebmedia.cz' in clip and 'podvod' in clip and 'doručena' not in clip and 'ceskaposta-doruceni' not in clip, clip[:160])
             if pg.is_visible('[data-act="again"]'):
                 pg.click('[data-act="again"]')
-            pg.set_input_files('#file', os.path.join(FIX, 'document.pdf'))
-            pg.wait_for_timeout(300)
-            check('PDF: srozumitelné upozornění', pg.is_visible('#ocr-note') and 'neumíme přečíst' in pg.inner_text('#ocr-note'))
 
             # --- síť a CSP ---
             hosts = sorted(set(u.split('/')[2] for u, m, d in reqs if u.startswith('http')))
@@ -136,7 +89,7 @@ def main():
             check('všechny požadavky jdou jen na vlastní doménu', hosts == ['127.0.0.1:%d' % PORT], hosts)
             check('obsah zprávy není v žádném požadavku', not leaks, leaks)
             check('žádné POST ani jiné odesílání dat', not posts, posts)
-            check('CSP nic neblokuje při běhu OCR a aplikace', not csp, csp[:5])
+            check('CSP nic neblokuje při běhu aplikace', not csp, csp[:5])
             check('bez chyb JavaScriptu', not errors, errors[:3])
 
             # --- formulář pro policii ---

@@ -58,7 +58,7 @@
     <section id="ask" class="hero">
       <div class="check-intro">
       <h1>Je to podvod<span>?</span></h1>
-      <p class="hero-text" id="hero-text">Vložte text nebo snímek zprávy. Ukážeme vám varovné znaky a poradíme, jak postupovat.</p>
+      <p class="hero-text" id="hero-text">Vložte text zprávy. Ukážeme vám varovné znaky a poradíme, jak postupovat.</p>
       <p class="check-caution"><strong>Kontrola není 100% spolehlivá.</strong> Může se mýlit. I při nízkém riziku si žádost ověřte jinou cestou.</p>
       <p class="local-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Obsah zůstává ve vašem zařízení.</p>
       </div>
@@ -79,40 +79,7 @@
         <label class="sr" for="msg">Text zprávy</label>
         <textarea id="msg" rows="5" placeholder="Text zprávy včetně odkazů…" spellcheck="false"></textarea>
 
-        <div class="ocr" id="ocr" hidden>
-          <img id="ocr-img" alt="">
-          <div class="ocr-body">
-            <p id="ocr-status">Čtu text z obrázku</p>
-            <p id="ocr-detail" class="ocr-detail" hidden></p>
-            <div class="progress" role="progressbar" aria-label="Průběh čtení obrázku"><i id="ocr-bar"></i></div>
-          </div>
-        </div>
-        <p class="ocr-note" id="ocr-note" role="alert" hidden></p>
-
-        <div class="crop" id="crop" hidden>
-          <p class="crop-title" id="crop-title" tabindex="-1">Označte jen podezřelou zprávu</p>
-          <p class="crop-hint">Přejeďte prstem nebo myší přes zprávu, rámeček pak můžete upravit za rohy. Hodiny, jména a klávesnice čtení zhoršují.</p>
-          <div class="crop-stage" id="crop-stage">
-            <img id="crop-img" alt="Nahraný snímek obrazovky">
-            <div class="crop-box" id="crop-box">
-              <span class="crop-h nw" data-h="nw"></span><span class="crop-h ne" data-h="ne"></span>
-              <span class="crop-h sw" data-h="sw"></span><span class="crop-h se" data-h="se"></span>
-            </div>
-          </div>
-          <div class="crop-bar">
-            <button type="button" class="link" id="crop-cancel">Zrušit</button>
-            <button type="button" class="btn btn-secondary" id="crop-all">Přečíst celý obrázek</button>
-            <button type="button" class="btn btn-primary" id="crop-go">Přečíst výběr <span class="arrow" aria-hidden="true">→</span></button>
-          </div>
-        </div>
-
         <div class="composer-bar">
-          <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
-          <button type="button" class="btn-ghost" id="pick">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2.2h6.8L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.8" r="3.4"/></svg>
-            Nahrát snímek
-          </button>
-
           <button type="button" class="btn btn-primary" id="go">Zkontrolovat <span class="arrow" aria-hidden="true">→</span></button>
         </div>
       </div>
@@ -600,7 +567,7 @@
           <span>PEBMedia</span>
           <span class="logo-tag">Protect</span>
         </a>
-        <p>Pomáháme lidem nenaletět podvodníkům. Zdarma, bez reklam. Text ani obrázky zpráv nikam neodesíláme.</p>
+        <p>Pomáháme lidem nenaletět podvodníkům. Zdarma, bez reklam. Text zprávy nikam neodesíláme.</p>
       </div>
 
       <div class="footer-col">
@@ -645,11 +612,10 @@
 </footer>
 <!--/BODY-->
 <script src="assets/analyzer.js"></script>
-<script src="assets/ocr-prep.js"></script>
 <script src="assets/report.js"></script>
 <script src="assets/guides.js"></script>
 <script src="assets/training.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=text1"></script>
 <script src="assets/stats.js"></script>
 </body>
 </html>
